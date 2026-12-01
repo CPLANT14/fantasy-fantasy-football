@@ -1,0 +1,14 @@
+{
+  "updated": "Tue Dec 1, 3:47 PM ET",
+  "steps": [
+    {"status": "done", "text": "Recreate Reed's model from nflverse data + custom Sleeper scoring"},
+    {"status": "done", "text": "Website live (cplant14.github.io/fantasy-fantasy-football)"},
+    {"status": "done", "text": "Bo Nix diagnosis: 2025 interception data bug found, fixed, corrected data live"},
+    {"status": "done", "text": "v3 model rebuilt: injury flag, recency weighting, softer elite-QB age curve, pinned seed, all 17 league configs"},
+    {"status": "running", "text": "Reed comparison: his app's draft boards pulled for 14 of 15 seasons (2011-2024); 2010 recovering from a stuck screen in his app"},
+    {"status": "waiting", "text": "Reed comparison results: season-by-season rank agreement under his exact scoring"},
+    {"status": "waiting", "text": "Redeploy v3 to the site + stats-only disclosure note"},
+    {"status": "waiting", "text": "Season picker (view past seasons on the site)"}
+  ],
+  "notes": "Exact match to Reed's numbers is not possible: his code is not public and his sim runs on his server. The comparison measures how closely our model tracks his, season by season, and reports the gap plainly. His scoring: 1 pt / 20 pass yds, 4 pt pass TD, -1 INT, -0.5 sack, 1 PPR, 0.5 TE premium, bestball."
+}
