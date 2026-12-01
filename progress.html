@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FFF Model - Build Progress</title>
+<style>
+  body { background:#0f1419; color:#d7dde4; font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; margin:0; padding:24px; }
+  .wrap { max-width:720px; margin:0 auto; }
+  h1 { font-size:20px; margin:0 0 4px; color:#fff; }
+  .updated { font-size:12px; color:#8b98a5; margin-bottom:20px; }
+  ul { list-style:none; padding:0; margin:0; }
+  li { display:flex; align-items:baseline; gap:10px; padding:9px 12px; border-bottom:1px solid #1e2731; font-size:14px; }
+  .tag { flex:0 0 78px; font-size:11px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; }
+  .done .tag { color:#3fb950; }
+  .running .tag { color:#d29922; }
+  .waiting .tag { color:#8b98a5; }
+  .done .txt { color:#8b98a5; }
+  .notes { margin-top:22px; font-size:12.5px; color:#8b98a5; line-height:1.5; border-top:1px solid #1e2731; padding-top:14px; }
+  a { color:#58a6ff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Fantasy Fantasy Football - Build Progress</h1>
+  <div class="updated" id="updated">loading...</div>
+  <ul id="steps"></ul>
+  <div class="notes" id="notes"></div>
+</div>
+<script>
+fetch('progress_status.json?cb=' + Date.now())
+  .then(r => r.json())
+  .then(s => {
+    document.getElementById('updated').textContent = 'Last updated: ' + s.updated + ' - page auto-refreshes every 60s';
+    const ul = document.getElementById('steps');
+    ul.innerHTML = '';
+    for (const st of s.steps) {
+      const li = document.createElement('li');
+      li.className = st.status;
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = st.status === 'done' ? 'Done' : st.status === 'running' ? 'Running' : 'Waiting';
+      const txt = document.createElement('span');
+      txt.className = 'txt';
+      txt.textContent = st.text;
+      li.appendChild(tag); li.appendChild(txt);
+      ul.appendChild(li);
+    }
+    document.getElementById('notes').textContent = s.notes || '';
+  })
+  .catch(() => { document.getElementById('updated').textContent = 'status unavailable'; });
+setTimeout(() => location.reload(), 60000);
+</script>
+</body>
+</html>
