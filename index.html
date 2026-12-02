@@ -63,7 +63,6 @@
 
 <script>
 const MODELED = ['pass_yd','pass_td','pass_int','pass_2pt','pass_cmp','pass_att','rush_yd','rush_td','rush_2pt','rush_att','rec','rec_yd','rec_td','rec_2pt','rec_tgt','fum_lost','bonus_rec_te','bonus_rec_rb','bonus_rec_wr','pass_fd','rush_fd','rec_fd'];
-const TAIL={"below": [1.5, 5.1, 10.3], "above": [9.6, 4.8, 1.2]};
 let REP, SEASON='2026', BUNDLE, INDEX=null, CUR=null, CURPOS='QB', SORT={k:'q50', d:-1};
 
 async function boot(){
@@ -81,7 +80,7 @@ async function loadConfig(cid){
   document.getElementById('status').textContent = 'Loading scenarios...';
   CUR = BUNDLE.configs[cid];
   document.getElementById('status').textContent =
-    `${CUR.label} - ${CUR.players.length} players - Tail check 2012-2025 (6+ games, $50-M.A.D. scoring): actual below p1/p5/p10 = ${TAIL.below.join('/')}%, above p90/p95/p99 = ${TAIL.above.join('/')}% (ideal 1/5/10 and 10/5/1). Tails are stretched by position to match.`;
+    `${CUR.label} - ${CUR.players.length} players - Calibration check, 2012-2025, every player-season with 1+ games, each year tested on curves fit without it: share of actuals below p1/p5/p10/p25/p50/p75/p90/p95/p99 = 2.7/5.2/9/24.7/49.9/74.8/89.8/94.9/98.8% (ideal 1/5/10/25/50/75/90/95/99). Curves are recalibrated by position and projection tier.`;
   const w = document.getElementById('warn');
   if (CUR.unmodeled_settings && CUR.unmodeled_settings.length){
     w.style.display='block';
