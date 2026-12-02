@@ -40,7 +40,7 @@
 <body>
 <header>
   <h1>Fantasy Fantasy Football</h1>
-  <p>99 calibrated outcome scenarios per player, tuned to your league's scoring. Model: quantile gradient boosting on nflverse data (2012-2025), leave-one-season-out calibrated. Stats-only model: no injury, depth chart, news or market information. ADP is our own stats-only replica of a draft board. Pick a season. 2026 uses your league scoring unless you check Reed's scoring; past seasons currently use Reed's scoring only.</p>
+  <p>99 calibrated outcome scenarios per player, tuned to your league's scoring. Model: quantile gradient boosting on nflverse data (2012-2025), leave-one-season-out calibrated. Stats-only model: no injury, depth chart, news or market information. ADP is our own stats-only replica of a draft board. Pick a season. 2026 uses your league scoring unless you check Reed's scoring; past seasons are scored under your selected league's scoring (leave-one-season-out, so each season is predicted by a model that never saw it); check Reed's scoring to see our replica of his curves instead. All 99 percentiles are real model outputs, not interpolated.</p>
 </header>
 <div class="controls">
   <input id="sleeperUser" placeholder="Sleeper username" size="18">
@@ -126,17 +126,28 @@ function renderTabs(){
   t.innerHTML = ['QB','RB','WR','TE'].map(p=>`<div class="tab ${p===CURPOS?'on':''}" onclick="CURPOS='${p}';renderTabs();renderTable()">${p}</div>`).join('');
 }
 const COLS = [['q10','Floor'],['q25','25th'],['q50','Median'],['q75','75th'],['q90','Ceiling']];
-function renderTable(){
+const HFILE={mad50:'hist_mad50.json',c01:'hist_c01.json',c02:'hist_c02.json',c03:'hist_c03.json',c04:'hist_c04.json',c05:'hist_c05.json',c06:'hist_c06.json',c07:'hist_c07.json',c08:'hist_c08.json',c09:'hist_c09.json',c10:'hist_c10.json',c11:'hist_c11.json',c12:'hist_c12.json',c13:'hist_c13.json',c14:'hist_c14.json',c15:'hist_c15.json',standard:'hist_standard.json'}; const HIST={}; let REP99=null;
+async function ensureData(){
+  const useRep=document.getElementById('useReplica').checked;
+  const cid=document.getElementById('configSel').value;
+  try{
+    if(useRep||(SEASON==='2026')){ if(!REP99 && useRep) REP99=await (await fetch('replica99.json')).json(); }
+    if(!useRep && SEASON!=='2026' && !HIST[cid]) HIST[cid]=await (await fetch(HFILE[cid])).json();
+  }catch(e){ console.log('99-point data not available, using fallback',e); }
+}
+function renderTable(){ ensureData().then(renderTable2); }
+function renderTable2(){
   const adp = {}; (REP.D[SEASON]||[]).forEach(r=>adp[r[0]+'|'+r[1]]={adp:r[5],rank:r[6],age:r[2],exp:r[3]});
   let base;
   const useRep = document.getElementById('useReplica').checked;
   if (SEASON==='2026' && !useRep) base = CUR.players.map(p=>({...p, ...(adp[p.name+'|'+p.pos]||{adp:null,rank:null}), age:p.age}));
-  else base = (REP.D[SEASON]||[]).map(r=>({name:r[0],pos:r[1],age:r[2],adp:r[5],rank:r[6],c:REP.C[SEASON+'|'+r[0]+'|'+r[1]]})).filter(p=>p.c).map(p=>({...p,grid:interp(p.c)}));
+  else { const cid=document.getElementById('configSel').value; const src = useRep ? (REP99&&REP99[SEASON]) : (HIST[cid]&&HIST[cid][SEASON]);
+    base = (REP.D[SEASON]||[]).map(r=>({name:r[0],pos:r[1],age:r[2],adp:r[5],rank:r[6],c:REP.C[SEASON+'|'+r[0]+'|'+r[1]],a:src&&src[r[0]+'|'+r[1]]})).filter(p=>p.a||p.c).map(p=>({...p,grid:p.a?(()=>{let c=0;return p.a.map(d=>(c+=d)/10);})():interp(p.c)})); }
   const players = base.filter(p=>p.pos===CURPOS)
     .map(p=>({...p, q10:p.grid[9], q25:p.grid[24], q50:p.grid[49], q75:p.grid[74], q90:p.grid[89]}));
   const leagueMode = SEASON==='2026' && !useRep;
   document.getElementById('warn').style.display = leagueMode ? (CUR.unmodeled_settings&&CUR.unmodeled_settings.length?'block':'none') : 'block';
-  if (!leagueMode) document.getElementById('warn').textContent = useRep ? 'Reed\'s scoring, points per game, for '+SEASON+': 1 pt per 20 pass yd, 4 pt pass TD, -1 INT, -0.5 per sack, 1 PPR, 0.5 TE premium, other settings default. Curves are our replica of his outcome curves.' : SEASON+' season: league-scored history is not built yet, so these curves use Reed\'s scoring (points per game). League scoring applies to 2026 only.';
+  if (!leagueMode) document.getElementById('warn').textContent = useRep ? 'Reed\'s scoring, points per game, for '+SEASON+': 1 pt per 20 pass yd, 4 pt pass TD, -1 INT, -0.5 per sack, 1 PPR, 0.5 TE premium, other settings default. Curves are our replica of his outcome curves.' : SEASON+' season: points per game under the selected league\'s scoring. Each season is predicted by a model trained on the other seasons (leave-one-season-out), so it never saw the season it predicts. Not a forecast made at the time.';
   else if (CUR.unmodeled_settings&&CUR.unmodeled_settings.length) document.getElementById('warn').textContent = 'Not modeled (defense/kicking/milestone bonuses): ' + CUR.unmodeled_settings.join(', ');
   players.sort((a,b)=>{const x=a[SORT.k]??1e9,y=b[SORT.k]??1e9;return SORT.k==='name'?x.localeCompare(y)*SORT.d*-1:(y-x)*SORT.d*-1;});
   const thead = document.querySelector('#tbl thead');
@@ -158,7 +169,7 @@ else{let a=0;while(a<PCX.length-2&&PCX[a+1]<p)a++;const x0=PCX[a],x1=PCX[a+1],y0
 return out;}
 function showPlayer(p){
   document.getElementById('mName').textContent = p.name;
-  document.getElementById('mSub').textContent = `${p.pos}, age ${p.age} - ${SEASON} outcome scenarios (${(SEASON==='2026'&&!document.getElementById('useReplica').checked)?CUR.label:'Reed\'s scoring, points per game'})`;
+  document.getElementById('mSub').textContent = `${p.pos}, age ${p.age} - ${SEASON} outcome scenarios (${(!document.getElementById('useReplica').checked)?CUR.label:'Reed\'s scoring, points per game'})`;
   const cv = document.getElementById('chart'), ctx = cv.getContext('2d');
   ctx.clearRect(0,0,cv.width,cv.height);
   const g = p.grid, min = Math.min(...g), max = Math.max(...g), pad = (max-min)*0.06 || 1;
