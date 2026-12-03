@@ -9,10 +9,11 @@ import numpy as np, pandas as pd
 import lightgbm as lgb
 
 ap = argparse.ArgumentParser()
-ap.add_argument('--data', default='/tmp/w/data')
-ap.add_argument('--out', default='/tmp/w/out')
-ap.add_argument('--cfg', default='/tmp/w/configs_index.json')
-ap.add_argument('--repl', default='/tmp/w/replica.json')
+HERE = os.path.dirname(os.path.abspath(__file__))
+ap.add_argument('--data', default=os.path.join(HERE, 'data'))
+ap.add_argument('--out', default=os.path.join(HERE, 'out'))
+ap.add_argument('--cfg', default=os.path.join(HERE, 'data', 'configs_index.json'))
+ap.add_argument('--repl', default=os.path.join(HERE, 'data', 'replica.json'))
 ap.add_argument('--fast', action='store_true')
 A = ap.parse_args()
 os.makedirs(A.out, exist_ok=True)
@@ -142,7 +143,7 @@ def targets_for(T):
 import pickle
 os.makedirs(f'{A.out}/cache', exist_ok=True)
 def budget():
-    if time.time() - t0 > 95:
+    if os.environ.get('FFF_BUDGET') and time.time() - t0 > 95:
         log('budget reached, rerun to continue'); sys.exit(3)
 rows = []
 _trp = f'{A.out}/cache/tr.pkl'
