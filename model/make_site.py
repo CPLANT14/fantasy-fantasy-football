@@ -7,7 +7,9 @@ def enc(grid):
 rows=[]
 for i,r in d.iterrows():
     ppg=r.p_ppg if pd.notna(r.p_ppg) else r.q_ppg
-    rows.append([r['name'],r.pos,round(float(r.age),1) if pd.notna(r.age) else None,int(r.exp) if pd.notna(r.exp) else 0,round(float(ppg),1),round(float(r.adp),1),int(r['rank'])])
+    ppg=round(float(ppg),1) if pd.notna(ppg) else None   # never write NaN: it is invalid JSON and breaks the page
+    # outlook ADP/rank left null: the stats-only ADP model is not validated for a season with no real draft board, and the site shows no ADP column for the outlook year
+    rows.append([r['name'],r.pos,round(float(r.age),1) if pd.notna(r.age) else None,int(r.exp) if pd.notna(r.exp) else 0,ppg,None,None])
 meta=dict(target=int(rep['target']),through=f"{rep['latest_data']}",week=int(rep['W']),built=rep['built'][:10],rows=rows,
           calibration=rep['configs']['standard']['coverage_by_W'],error_vs_naive=rep['rmse_vs_naive_by_W'],n=len(rows))
 json.dump(meta,open(f'{site}/next_meta.json','w'),separators=(',',':'))

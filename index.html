@@ -40,7 +40,7 @@
 <body>
 <header>
   <h1>Fantasy Fantasy Football</h1>
-  <p>99 calibrated outcome scenarios per player, tuned to your league's scoring. Model: quantile gradient boosting on nflverse data (2012-2025), leave-one-season-out calibrated. Stats-only model: no injury, depth chart, news or market information. ADP is our own stats-only replica of a draft board. Pick a season. The newest year is a live outlook built from the current season so far and updates as games are played. 2026 uses your league scoring unless you check Reed's scoring; past seasons are scored under your selected league's scoring (leave-one-season-out, so each season is predicted by a model that never saw it); check Reed's scoring to see our replica of his curves instead. All 99 percentiles are real model outputs, not interpolated.</p>
+  <p>99 outcome scenarios per player in points per game, tuned to your league's scoring. Model: gradient boosting on nflverse stats (2012-2025), leave-one-season-out checked. Curves are calibrated on season points per game across every player-season with 1+ games played; games played is not modeled, so a curve says how a player scores when he plays, not how many games he suits up for. Stats only: no injury, depth chart, news or market inputs. The newest year is a live outlook for next season built from the current season so far: it works from any number of games played and updates as games are played. It shows no ADP, because there is no real draft board for it yet and our stats-only ADP estimate is not validated without one. For 2026 and earlier, ADP is our own stats-only replica of a draft board. 2026 uses your league scoring unless you check Reed's scoring; past seasons are scored under your selected league's scoring (each predicted by a model that never saw it); check Reed's scoring to see our replica of his curves instead. All 99 percentiles are real model outputs, not interpolated.</p>
 </header>
 <div class="controls">
   <input id="sleeperUser" placeholder="Sleeper username" size="18">
@@ -154,18 +154,20 @@ function renderTable2(){
     .map(p=>({...p, q10:p.grid[9], q25:p.grid[24], q50:p.grid[49], q75:p.grid[74], q90:p.grid[89]}));
   const leagueMode = SEASON==='2026' && !useRep;
   document.getElementById('warn').style.display = leagueMode ? (CUR.unmodeled_settings&&CUR.unmodeled_settings.length?'block':'none') : 'block';
-  if (isNext) { document.getElementById('warn').style.display='block'; document.getElementById('warn').textContent = NEXT.target+' outlook, points per game, built from the 2026 season through week '+NEXT.week+' (data through '+NEXT.through+', updated '+NEXT.built+'). Works from any number of games played, so it shifts as the season goes on. Rookies of the incoming class are not included yet. Players with no real recent play (cut, practice squad, out all year) are left off. ' + (useRep?'Scored with Reed\'s settings (our own model, not a copy of his curves).':'Scored with the selected league\'s settings.'); }
+  if (isNext) { document.getElementById('warn').style.display='block'; document.getElementById('warn').textContent = NEXT.target+' outlook, points per game, built from the 2026 season through week '+NEXT.week+' (data through '+NEXT.through+', updated '+NEXT.built+'). Works from any number of games played, so it shifts as the season goes on. Rookies of the incoming class are not included yet. Players with no real recent play (cut, practice squad, out all year) are left off. No ADP column: there is no real draft board for this year yet, and our stats-only ADP estimate is not validated without one. ' + (useRep?'Scored with Reed\'s settings (our own model, not a copy of his curves).':'Scored with the selected league\'s settings.'); }
   else if (!leagueMode) document.getElementById('warn').textContent = useRep ? 'Reed\'s scoring, points per game, for '+SEASON+': 1 pt per 20 pass yd, 4 pt pass TD, -1 INT, -0.5 per sack, 1 PPR, 0.5 TE premium, other settings default. Curves are our replica of his outcome curves.' : SEASON+' season: points per game under the selected league\'s scoring. Each season is predicted by a model trained on the other seasons (leave-one-season-out), so it never saw the season it predicts. Not a forecast made at the time.';
   else if (CUR.unmodeled_settings&&CUR.unmodeled_settings.length) document.getElementById('warn').textContent = 'Not modeled (defense/kicking/milestone bonuses): ' + CUR.unmodeled_settings.join(', ');
   players.sort((a,b)=>{const x=a[SORT.k]??1e9,y=b[SORT.k]??1e9;return SORT.k==='name'?x.localeCompare(y)*SORT.d*-1:(y-x)*SORT.d*-1;});
   const thead = document.querySelector('#tbl thead');
-  thead.innerHTML = '<tr><th class="l">#</th><th class="l" data-k="name">Player</th><th data-k="age">Age</th><th data-k="rank">ADP rank</th><th data-k="adp">ADP</th>' +
+  thead.innerHTML = '<tr><th class="l">#</th><th class="l" data-k="name">Player</th><th data-k="age">Age</th>' +
+    (isNext?'':'<th data-k="rank">ADP rank</th><th data-k="adp">ADP</th>') +
     COLS.map(([k,l])=>`<th data-k="${k}">${l}${SORT.k===k?(SORT.d===1?' ^':' v'):''}</th>`).join('') + '</tr>';
   thead.querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{
     const k=th.dataset.k; SORT = SORT.k===k?{k,d:-SORT.d}:{k,d:k==='name'?1:-1}; renderTable();
   });
   document.querySelector('#tbl tbody').innerHTML = players.slice(0,150).map((p,i)=>
-    `<tr data-n="${p.name}"><td class="l">${i+1}</td><td class="l">${p.name}</td><td class="num">${p.age}</td><td class="num">${p.rank??''}</td><td class="num">${p.adp??''}</td>` +
+    `<tr data-n="${p.name}"><td class="l">${i+1}</td><td class="l">${p.name}</td><td class="num">${p.age}</td>` +
+    (isNext?'':`<td class="num">${p.rank??''}</td><td class="num">${p.adp??''}</td>`) +
     COLS.map(([k])=>`<td class="num">${p[k].toFixed(1)}</td>`).join('') + '</tr>').join('');
   document.querySelectorAll('#tbl tbody tr').forEach(tr=>tr.onclick=()=>showPlayer(players.find(p=>p.name===tr.dataset.n)));
 }
