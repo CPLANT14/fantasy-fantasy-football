@@ -1,5 +1,5 @@
 import json, pandas as pd, numpy as np, os, sys
-out='/tmp/w/out'; site='/tmp/w/site'; os.makedirs(site,exist_ok=True)
+import os; HERE=os.path.dirname(os.path.abspath(__file__)); out=os.path.join(HERE,'out'); site=os.path.join(HERE,'site'); os.makedirs(site,exist_ok=True)
 rep=json.load(open(f'{out}/report.json'))
 d=pd.read_pickle(f'{out}/next_players.pkl'); o=json.load(open(f'{out}/next_bundle_raw.json'))
 def enc(grid):
